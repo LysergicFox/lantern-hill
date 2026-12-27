@@ -15,7 +15,7 @@ import { sectionsOf, spotsOf } from './layout.js';
 import { MOMS, isRoom } from './moms.js';
 import { strainNames } from './plans.js';
 import { WORK_TASKS, knownProgress, leftOver, marksOf, workDate } from './progress.js';
-import { schedule } from './schedule.js';
+import { schedule, turnDays } from './schedule.js';
 import { editor, save, saved, say } from './store.js';
 
 /* ===== weekly sheet: one printed page for assigning the team =====
@@ -90,11 +90,7 @@ function roomWeek(r, w) {
         .forEach(x => x.items.forEach(t => lines.push({ id: `${r}:${c}:${t}`, t, day: x.day || '' })));
     if (inWk(s.start)) lines.unshift({ id: `${r}:${c}:load`, t: 'Load room', day: on(s.start) });
     if (cutting) {
-      const days = {
-        'Cut-day prep': on(addDays(s.cut, -1)),
-        Cut: on(s.cut),
-        'Wash and reset': on(s.reset),
-      };
+      const days = Object.fromEntries(Object.entries(turnDays(s)).map(([k, d]) => [k, on(d)]));
       WEEK_RULES.turnover.forEach(t => lines.push({ id: `${r}:${c}:${t}`, t, day: days[t] || '' }));
     }
   });

@@ -64,21 +64,27 @@ await check('a ? opens its entry, and Back returns to the same spot', async () =
 
 /* the welcome notice */
 await visit('', { welcome: true });
-await check('the welcome notice opens once and switches the view', async () => {
+await check('the welcome notice opens once, and offers all three looks', async () => {
   const box = document.querySelector('#welcome');
   if (!box.open || !/fictional/i.test(box.innerText)) return 'it did not open';
-  if (app.growing()) return 'the first view is not the plain one';
-  box.querySelector('.btn.main').click();
-  await wait(100);
-  return (
-    (!box.open && app.growing() && localStorage.getItem('lantern-welcome') === 'yes') ||
-    'the button did nothing'
-  );
+  if (app.growing()) return 'the first look is not the plain one';
+  const offered = [...box.querySelectorAll('[data-look]')]
+    .map(x => x.dataset.look)
+    .sort()
+    .join();
+  if (offered !== 'grow,more,plain') return offered;
+  for (const look of ['grow', 'more']) {
+    document.querySelector('.demolabel').click();
+    box.querySelector(`[data-look=${look}]`).click();
+    await wait(80);
+    if (box.open || app.currentLook() !== look) return `${look} did nothing`;
+  }
+  return localStorage.getItem('lantern-welcome') === 'yes';
 });
 await visit('', { fresh: false });
 await check(
   'it stays away on the next visit',
-  () => !document.querySelector('#welcome').open && app.growing(),
+  () => !document.querySelector('#welcome').open && app.lively(),
 );
 
 /* phones */

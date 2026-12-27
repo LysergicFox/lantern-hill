@@ -3,6 +3,7 @@ import { $ } from '../lib/dom.js';
 import { addDays, dayCount, daysBetween, ranges, showDate } from '../lib/format.js';
 import { render, state } from '../router.js';
 import { SETTINGS } from '../settings.js';
+import { lively } from '../ui/look.js';
 import { roomSpots, sectionsOf, spotsOf } from './layout.js';
 import { roomNow, turnFor } from './schedule.js';
 import { editor, save, saved, say } from './store.js';
@@ -146,9 +147,14 @@ export const toggleSpots = (r, c, k, keys) =>
     const m = (z.marks[k] ||= {});
     if (keys.every(x => m[x])) keys.forEach(x => delete m[x]);
     else {
+      const all = () => roomSpots(r).every(x => m[x]);
+      const was = all();
       const d = markDate(r, c);
       keys.forEach(x => (m[x] ||= d));
       delete z.skip[k];
+      if (lively() && !was && all()) {
+        Object.assign(lastWave, { r, c, k, at: performance.now() });
+      }
     }
   });
 
@@ -160,6 +166,14 @@ export const undoMark = () => {
     say('');
   }
 };
+
+/* ----- Greenhouse enhanced: a wave of light when a task reaches 100% ----- */
+const lastWave = { at: -1e9 };
+
+export const waveFor = (r, c, k) =>
+  lastWave.r === r && lastWave.c === c && lastWave.k === k && performance.now() - lastWave.at < 2000
+    ? Math.round(performance.now() - lastWave.at)
+    : null;
 
 /* Room progress for a tag, or null when nobody has marked that room and cycle */
 export const knownProgress = (r, c, k) => {

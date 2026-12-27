@@ -1,8 +1,9 @@
 import { TODAY } from '../clock.js';
+import { openRoom } from '../greenhouse/doors.js';
 import { dayCount, daysBetween, isPositive, number, percent, showDate } from '../lib/format.js';
 import { state } from '../router.js';
 import { SETTINGS } from '../settings.js';
-import { batchDialog, roomDialog } from '../ui/details.js';
+import { batchDialog } from '../ui/details.js';
 import { batches, finished, gradeText, lastFull, maxDone } from './batches.js';
 import { ESTIMATE_RULES, offShucked } from './estimates.js';
 import { MOMS, isRoom, momFor } from './moms.js';
@@ -31,7 +32,7 @@ export function alerts() {
         late.push({
           a: nm(b),
           b: `Planned cut date ${showDate(p.cut)} has passed`,
-          go: () => roomDialog(b.room),
+          go: () => openRoom(b.room),
         });
     });
   [1, 2, 3, 4, 5].forEach(r =>
@@ -122,7 +123,7 @@ export function alerts() {
       b: `Flower ${t.r}, Cycle ${t.c}`,
       go: () => {
         const n = roomNow(t.r).b;
-        n && n.cycle === t.c ? roomDialog(t.r) : (location.hash = 'schedule');
+        n && n.cycle === t.c ? openRoom(t.r) : (location.hash = 'schedule');
       },
     }))
     .concat(momSoon)

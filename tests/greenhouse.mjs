@@ -5,7 +5,7 @@ const { browser, visit, check, finish } = await start('greenhouse');
 await visit();
 await browser.run(() => {
   window.view = async on => {
-    if (app.growing() !== on) document.querySelector('.lookbtn').click();
+    if (app.growing() !== on) app.setLook(on ? 'grow' : 'plain');
     await wait(100);
   };
 });
@@ -68,11 +68,18 @@ await check('the schedule draws in every view', async () => {
     for (const span of ['91', '182', '365']) {
       Object.assign(app.state, { sv, span });
       app.render();
-      if (!document.querySelector('.chart svg .beam')) wrong.push(`${sv} ${span}`);
+      if (
+        !document.querySelector('.chart svg .beam') ||
+        document.querySelectorAll('.chart image').length < 20
+      )
+        wrong.push(`${sv} ${span}`);
     }
   return wrong.length ? wrong : true;
 });
-await check('the choice is remembered', () => localStorage.getItem('lantern-look') === 'grow');
+await check(
+  'the choice is remembered',
+  () => localStorage.getItem('lantern-look') === 'grow' && !app.lively(),
+);
 await check('paper gets the plain view', async () => {
   clearState();
   const wrong = [];

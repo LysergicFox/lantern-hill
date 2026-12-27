@@ -5,8 +5,10 @@ import { averageYield, expectedGrams } from '../model/batches.js';
 import { PLAN_RULES } from '../model/plans.js';
 import { render, state } from '../router.js';
 import { SETTINGS } from '../settings.js';
+import { lively } from '../ui/look.js';
 import { meter } from './instruments.js';
 import { budPic } from './pictures.js';
+import { pillsOf } from './trophyCase.js';
 
 /* One card per strain on Batches and strains: averages of the finished batches picked by the filters */
 export function strainCards(fin, picked) {
@@ -70,6 +72,7 @@ export function strainCards(fin, picked) {
             thc < lim ? `Under the ${lim}% store limit` : `Store limit ${lim}%`,
             colorOf(n),
           ),
+          lively() && pillsOf(n),
         ),
       ),
     ),

@@ -219,7 +219,7 @@ function drenchRows(turns, today) {
     const fresh = rooms.filter(x => x.day < 7);
     const older = rooms.filter(x => x.day >= 7);
     const lines = [DRENCHES[week % 4]];
-    /* a room loaded this week gets Root Tonic, whatever the others get */
+    /* a room loaded this week gets Root Tonic as well, unless that is what everyone gets */
     const everyone = DRENCHES[week % 4].startsWith('Root Tonic');
     if (everyone || older.length) lines.push(names(everyone ? rooms : older));
     if (fresh.length && !everyone) lines.push(`${names(fresh)} - Root Tonic`);

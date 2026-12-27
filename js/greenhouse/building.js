@@ -27,7 +27,7 @@ const middleX = i => (roomX(i) + 150) * 0.8 + 150;
 export const atDepth = (i, x, y, k) => [middleX(i) + (x - middleX(i)) * k, SCALE.eye + (y - SCALE.eye) * k];
 export const rowX = (i, j) => roomX(i) + 36 + j * 57;
 
-const shape = (c, pts, fill) => {
+export const shape = (c, pts, fill) => {
   c.fillStyle = fill;
   c.beginPath();
   pts.forEach((p, i) => (i ? c.lineTo(...p) : c.moveTo(...p)));
@@ -41,9 +41,9 @@ export const fade = (c, y0, y1, ...st) => {
   return g;
 };
 
-export function drawBuilding(c, rooms) {
+function drawNight(c) {
   const R = dice(7);
-  const { W, H, top, floor, back: k } = SCALE;
+  const { W } = SCALE;
   c.fillStyle = fade(c, 0, 96, [0, '#0a1720'], [1, '#1c3a3c']);
   c.fillRect(0, 0, W, 100);
   for (let i = 0; i < 110; i++) {
@@ -51,9 +51,15 @@ export function drawBuilding(c, rooms) {
     const z = R() < 0.1 ? 1.5 : 0.9;
     c.fillRect(R() * W, R() * 56, z, z);
   }
+  drawRidges(c, R, ['#15302f', '#0f2423'], '#0b1b1a');
+  drawLantern(c, 1);
+}
+
+export function drawRidges(c, R, cols, trees) {
+  const W = SCALE.W;
   for (const [y, a, col] of [
-    [52, 13, '#15302f'],
-    [66, 8, '#0f2423'],
+    [52, 13, cols[0]],
+    [66, 8, cols[1]],
   ]) {
     const pts = [[0, 100]];
     let v = y;
@@ -65,7 +71,6 @@ export function drawBuilding(c, rooms) {
     pts.push([W, v], [W, 100]);
     shape(c, pts, col);
   }
-  c.fillStyle = '#0b1b1a';
   for (let x = 8; x < W; x += 16 + R() * 62) {
     const z = 7 + R() * 13;
     const y = 82;
@@ -77,19 +82,36 @@ export function drawBuilding(c, rooms) {
           [x, y - z * (1 + 0.5 * k)],
           [x + z * (0.42 - 0.1 * k), y - z * (0.15 + 0.5 * k)],
         ],
-        '#0b1b1a',
+        trees,
       );
   }
-  const lantern = c.createRadialGradient(790, 46, 0, 790, 46, 34);
-  lantern.addColorStop(0, 'rgba(255,196,104,.85)');
-  lantern.addColorStop(0.18, 'rgba(255,176,84,.35)');
-  lantern.addColorStop(1, 'rgba(255,170,80,0)');
-  c.fillStyle = lantern;
-  c.fillRect(754, 10, 72, 72);
+}
+
+/* The lantern on the hill. lit 0 to 1: it glows from dusk on */
+export function drawLantern(c, lit) {
+  const x = 790;
+  const y = 46;
+  if (lit) {
+    const g = c.createRadialGradient(x, y, 0, x, y, 34);
+    g.addColorStop(0, `rgba(255,196,104,${0.85 * lit})`);
+    g.addColorStop(0.18, `rgba(255,176,84,${0.35 * lit})`);
+    g.addColorStop(1, 'rgba(255,170,80,0)');
+    c.fillStyle = g;
+    c.fillRect(x - 36, y - 36, 72, 72);
+  }
   c.fillStyle = '#0b1b1a';
-  c.fillRect(789, 48, 2, 32);
-  c.fillStyle = '#ffd58a';
-  c.fillRect(787.5, 42, 5, 7);
+  c.fillRect(x - 1, y + 2, 2, 32);
+  c.fillStyle = lit > 0.3 ? '#ffd58a' : '#c9b48a';
+  c.fillRect(x - 2.5, y - 4, 5, 7);
+}
+
+export const drawBuilding = (c, rooms) => {
+  drawNight(c);
+  drawRooms(c, rooms);
+};
+
+export function drawRooms(c, rooms) {
+  const { W, H, top, floor, back: k } = SCALE;
   c.fillStyle = '#2b443a';
   c.fillRect(0, 78, W, top - 78);
   c.fillStyle = '#4c6b5d';

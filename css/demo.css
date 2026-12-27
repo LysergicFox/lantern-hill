@@ -37,6 +37,12 @@
 #welcome > * + * {
   margin-top: 14px;
 }
+.wlooks {
+  padding-left: 20px;
+}
+.wlooks li + li {
+  margin-top: 6px;
+}
 .wchoice {
   display: flex;
   gap: 10px;

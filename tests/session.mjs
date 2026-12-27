@@ -22,7 +22,12 @@ const PREPARE = async () => {
     'model/week',
     'ui/details',
     'ui/look',
-    'greenhouse/scene',
+    'greenhouse/state',
+    'greenhouse/sky',
+    'greenhouse/rooms',
+    'greenhouse/records',
+    'model/moms',
+    'data/refresh',
   ];
   const parts = await Promise.all(names.map(x => import(new URL(`js/${x}.js`, location.origin).href)));
   window.app = Object.assign({}, ...parts);
@@ -33,6 +38,11 @@ const PREPARE = async () => {
     location.hash = page;
     await wait(40);
     return document.querySelector('#page');
+  };
+  window.inRoom = async r => {
+    await open_(`overview/${r}`);
+    for (let i = 0; i < 100 && (app.roomScene.todo.length || !app.roomScene.open); i++) await wait(30);
+    return app.roomScene;
   };
   window.clearState = () => Object.keys(app.state).forEach(k => delete app.state[k]);
 };

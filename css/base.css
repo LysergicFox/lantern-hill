@@ -226,47 +226,20 @@ nav a :is(.lamp, .sdot) {
   border-color: transparent;
   color: var(--accent);
 }
-.lookbtn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: none;
-  border: 0;
-  margin: auto 16px 0;
-  padding: 14px 0 4px;
+.lookpick {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin: auto 8px 0 12px;
+  padding: 14px 0 6px;
   color: var(--ink2);
   font-size: 13px;
-  cursor: pointer;
-  white-space: nowrap;
 }
-.lookbtn:hover {
-  color: var(--ink);
-}
-.lookbtn i {
-  position: relative;
-  width: 28px;
-  height: 16px;
-  border-radius: 8px;
-  background: var(--axis);
-  flex: none;
-  transition: background 0.2s;
-}
-.lookbtn i::after {
-  content: "";
-  position: absolute;
-  left: 2px;
-  top: 2px;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: #fff;
-  transition: transform 0.2s;
-}
-.lookbtn[aria-checked="true"] i {
-  background: var(--accent);
-}
-.lookbtn[aria-checked="true"] i::after {
-  transform: translateX(12px);
+.lookpick select {
+  min-width: 0;
+  width: 100%;
+  padding: 6px 0;
+  font-size: 12px;
 }
 .updated {
   margin: 8px 16px 0;
@@ -819,7 +792,10 @@ dt .q {
   .subnav a {
     padding-left: 16px;
   }
-  .lookbtn {
+  .lookpick {
     margin-top: 0;
+    flex-direction: row;
+    align-items: center;
+    max-width: 280px;
   }
 }

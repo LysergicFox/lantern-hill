@@ -7,17 +7,26 @@ import { byRow, plantMapOf, rowsOf } from '../model/batches.js';
 import { knownProgress, workTask } from '../model/progress.js';
 import { TASKS } from '../model/schedule.js';
 import { redraws } from '../ui/charts.js';
-import { roomDialog } from '../ui/details.js';
 import { withHelp } from '../ui/help.js';
 import { swatch } from '../ui/labels.js';
+import { lively } from '../ui/look.js';
 import { alertHelp, alertPanel, roomFacts } from '../ui/overviewParts.js';
 import { hideTip, showTip } from '../ui/tooltip.js';
 import { SCALE, rowX } from './building.js';
 import { rgba } from './color.js';
-import { facilityRooms, fitScene, runScene, scene } from './scene.js';
+import { insideRoom, openRoom } from './doors.js';
+import { countdown, harvestWeek, inHarvestWeek } from './harvest.js';
+import { roomPage } from './roomPage.js';
+import { drenchIn, drenchTag, facilityRooms } from './rooms.js';
+import { runScene } from './run.js';
+import { fitScene, paintScene } from './scene.js';
+import { roomScene, scene } from './state.js';
+import { freshNotes } from './trophyCase.js';
 
 /* Overview in the greenhouse view: the same facts as the cards */
 export const greenhouseOverview = () => {
+  if (insideRoom()) return roomPage(insideRoom());
+  roomScene.left = 0;
   const nextCut = TASKS.find(t => t.k === 'cut' && t.d >= TODAY);
   const rel = d => {
     const n = daysBetween(TODAY, d);
@@ -26,13 +35,27 @@ export const greenhouseOverview = () => {
   const view = h('div', { class: 'facin' });
   if (!scene.canvas) scene.canvas = h('canvas', { 'aria-hidden': 'true' });
   if (!scene.canvas.isConnected) scene.from = performance.now();
+  if (lively())
+    view.onpointermove = e => {
+      const q = view.getBoundingClientRect();
+      const x = (e.clientX - q.left) / q.width;
+      scene.gust = Math.max(
+        -0.16,
+        Math.min(0.16, scene.gust + (x * SCALE.W - (scene.px < 0 ? x * SCALE.W : scene.px)) * 0.0016),
+      );
+      scene.px = x * SCALE.W;
+      scene.eyeX = 0.5 - x;
+    }; // plants bend as the pointer brushes past
   view.append(
     scene.canvas,
     h(
       'div',
       { class: 'fachead' },
       h('h1', {}, withHelp('Flower rooms', 'p-overview')),
-      nextCut && h('p', {}, `Next cut: Flower ${nextCut.r}, ${showDate(nextCut.d)} (${rel(nextCut.d)})`),
+      nextCut &&
+        (lively()
+          ? countdown(nextCut)
+          : h('p', {}, `Next cut: Flower ${nextCut.r}, ${showDate(nextCut.d)} (${rel(nextCut.d)})`)),
     ),
     h(
       'div',
@@ -55,6 +78,7 @@ export const greenhouseOverview = () => {
         const f = roomFacts(r);
         const c = b.cycle;
         const mapped = plantMapOf(b);
+        const wet = lively() && on && drenchIn(r);
         const pips = !on
           ? []
           : TASKS.filter(t => t.r === r && t.c === c && t.d >= b.start && t.d <= b.cut).map(t => {
@@ -76,7 +100,7 @@ export const greenhouseOverview = () => {
           const q = view.getBoundingClientRect();
           const z = SCALE.W / q.width;
           const x = (e.clientX - q.left) * z;
-          const y = (e.clientY - q.top) * z;
+          const y = (e.clientY - q.top) * z - scene.up;
           const j = Math.round((x - rowX(i, 0)) / 57);
           const seg = m.rows[j];
           if (!on || y < SCALE.top || y > SCALE.floor || !seg?.length) return hideTip();
@@ -91,11 +115,11 @@ export const greenhouseOverview = () => {
           {
             class: 'rm',
             style: on ? `--lampc:${rgba(m.light)}` : null,
-            onclick: () => roomDialog(r),
+            onclick: () => openRoom(r),
             onpointermove: over,
             onpointerleave: hideTip,
           },
-          box,
+          wet ? h('span', { class: 'rmview' }, drenchTag(wet, true)) : box,
           h(
             'div',
             { class: 'rd' },
@@ -154,9 +178,10 @@ export const greenhouseOverview = () => {
     const w = view.clientWidth;
     if (w) fitScene(w);
   });
-  runScene();
+  runScene(scene, paintScene);
   return [
     h('section', { class: 'fac', 'aria-label': 'Flower rooms' }, h('div', { class: 'facscroll' }, view)),
+    ...(lively() ? [...inHarvestWeek().map(harvestWeek), ...freshNotes()] : []),
     ...alertPanel(alerts()),
     alertHelp(),
   ];

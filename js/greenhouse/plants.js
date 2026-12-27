@@ -2,9 +2,27 @@ import { dice } from '../lib/random.js';
 import { mixColor, ramp, rgba } from './color.js';
 
 /* Leaves and colas. bud 0 to 1 is how far the flowers are, late 0 to 1 how close the cut is */
-export function plantKit(c, R, { bud, late, color }) {
+export function plantKit(c, R, { bud, late, color, rich }) {
   const r2 = (a, b) => a + (b - a) * R();
   const green = t => mixColor(mixColor([22, 74, 44], [104, 186, 92], t), [186, 170, 74], late * 0.42 * R());
+  /* one finger of a leaf seen up close: toothed edges and a pale rib */
+  const finger = (x, y, dx, dy, l, w, sag, col) => {
+    const P = (u, o) => [x + dx * l * u - dy * o, y + dy * l * u + dx * o + sag * u * u];
+    const e = k => w * 0.92 * Math.sin(Math.PI * (k / 10) ** 0.75) * (k % 2 ? 1.12 : 0.78);
+    c.fillStyle = rgba(col);
+    c.beginPath();
+    c.moveTo(x, y);
+    for (let k = 1; k < 10; k++) c.lineTo(...P(k / 10, e(k)));
+    c.lineTo(...P(1, 0));
+    for (let k = 9; k; k--) c.lineTo(...P(k / 10, -e(k)));
+    c.fill();
+    c.strokeStyle = rgba(mixColor(col, [232, 250, 200], 0.5), 0.55);
+    c.lineWidth = 0.35;
+    c.beginPath();
+    c.moveTo(x, y);
+    c.lineTo(...P(0.9, 0));
+    c.stroke();
+  };
   const leaf = (x, y, r, dir, t) => {
     const k = r < 9 ? 5 : 7;
     const col = green(t);
@@ -17,6 +35,10 @@ export function plantKit(c, R, { bud, late, color }) {
       const dy = Math.sin(a);
       const ex = x + dx * l;
       const ey = y + dy * l + l * 0.12 * Math.abs(o);
+      if (rich && r > 6) {
+        finger(x, y, dx, dy, l, w, l * 0.12 * Math.abs(o), mixColor(col, [210, 240, 170], 0.16 * R()));
+        continue;
+      }
       c.fillStyle = rgba(mixColor(col, [210, 240, 170], 0.16 * R()));
       c.beginPath();
       c.moveTo(x, y);
@@ -108,6 +130,15 @@ export function plantKit(c, R, { bud, late, color }) {
           c.fillStyle = `rgba(255,255,255,${r2(0.2, 0.6)})`;
           c.fillRect(cx + r2(-0.7, 0.7) * r, cy + r2(-0.8, 0.4) * r, 0.6, 0.6);
         }
+      if (rich && bud > 0.3)
+        for (let q = 0; q < r * 3.2 * bud; q++) {
+          const g = R() * 6.283;
+          const d = Math.sqrt(R()) * 0.86;
+          c.fillStyle = `rgba(250,252,255,${r2(0.35, 0.85)})`;
+          c.beginPath();
+          c.arc(cx + Math.cos(g) * d * r, cy + Math.sin(g) * d * r, r2(0.16, 0.36), 0, 7);
+          c.fill();
+        }
     }
     c.restore();
   };
@@ -115,9 +146,9 @@ export function plantKit(c, R, { bud, late, color }) {
 }
 
 /* One plant, base at 0,0 and growing up. age 0 to 1 is height */
-export function drawPlant(c, { age, bud, late, color, seed }) {
+export function drawPlant(c, { age, bud, late, color, seed, rich }) {
   const R = dice(seed);
-  const { r2, leaf, cola } = plantKit(c, R, { bud, late, color });
+  const { r2, leaf, cola } = plantKit(c, R, { bud, late, color, rich });
   const H = 52 + 146 * age;
   const wide = 17 + 17 * age;
   const n = 3 + Math.round(2 * age);
@@ -172,6 +203,12 @@ export function drawPlant(c, { age, bud, late, color, seed }) {
       const [x, y] = at(t);
       leaf(x, y, big * (1.12 - 0.45 * t), -Math.PI / 2 + z * r2(0.5, 1.3), 0.25 + 0.5 * t * R());
     }
+  if (rich)
+    for (const p of tips)
+      for (const t of [0.5, 0.82]) {
+        const [x, y] = along(p, t);
+        leaf(x, y, big * r2(0.6, 0.85), -Math.PI / 2 + p.z * r2(-0.5, 1.9), 0.4 + 0.45 * R());
+      } // more leaves at the front
   if (bud < 0.35) leaf(...at(1), big * 0.8, -Math.PI / 2 + r2(-0.2, 0.2), 0.85);
   if (bud > 0.02) {
     const L = 8 + H * 0.22 * bud;

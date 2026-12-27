@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import path from 'node:path';
 
-const files = ['data', 'pages', 'dates', 'printing', 'editing', 'greenhouse'];
+const files = ['data', 'pages', 'dates', 'printing', 'editing', 'greenhouse', 'enhanced', 'enhancedDays'];
 const run = name =>
   new Promise(done => {
     const child = spawn(process.execPath, [path.join(import.meta.dirname, `${name}.mjs`)]);

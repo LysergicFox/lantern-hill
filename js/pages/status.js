@@ -1,9 +1,11 @@
 import { DATA } from '../data/index.js';
 import { REFRESH } from '../data/refresh.js';
+import { pipesScene } from '../greenhouse/pipes.js';
 import { h } from '../lib/dom.js';
 import { sum } from '../lib/format.js';
 import { saved } from '../model/store.js';
 import { withHelp } from '../ui/help.js';
+import { lively } from '../ui/look.js';
 import { stamp, timeStampOf } from '../ui/statusBar.js';
 import { table } from '../ui/table.js';
 
@@ -58,6 +60,7 @@ export const statusPage = {
           tile('To check', notes ? `${notes} notes` : 'Nothing', 'Listed below', notes ? 'warn' : 'up'),
         ),
       ),
+      lively() && pipesScene(REFRESH),
       h(
         'section',
         { class: 'card' },

@@ -3,12 +3,12 @@ import { DATA } from '../data/index.js';
 import { $, h } from '../lib/dom.js';
 import { showDate } from '../lib/format.js';
 
-/* "2026-03-05T14:07" as "Mar 5, 2:07 PM" */
-export const stamp = x => {
+/* "2026-03-05T14:07" as "2:07 PM", and with the day as "Mar 5, 2:07 PM" */
+export const clockTime = x => {
   const [hour, minute] = x.slice(11, 16).split(':');
-  const day = showDate(x.slice(0, 10), x.slice(0, 4) !== TODAY.slice(0, 4));
-  return `${day}, ${hour % 12 || 12}:${minute} ${hour < 12 ? 'AM' : 'PM'}`;
+  return `${hour % 12 || 12}:${minute} ${hour < 12 ? 'AM' : 'PM'}`;
 };
+export const stamp = x => `${showDate(x.slice(0, 10), x.slice(0, 4) !== TODAY.slice(0, 4))}, ${clockTime(x)}`;
 /* A saved time in UTC, as local time in the same form */
 export const timeStampOf = utc => {
   const d = new Date(utc);

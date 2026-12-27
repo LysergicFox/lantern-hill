@@ -69,22 +69,59 @@ export function rowMap(g) {
   );
 }
 
-export function roomDialog(r) {
+/* The facts about a room, for the room window and for the panel in the greenhouse enhanced look */
+export function roomParts(r) {
   const { g, b, empty } = roomNow(r);
-  if (!b) return;
+  if (!b) return null;
   const cs = CYCLES.filter(c => {
     const a = batchesIn(r, c);
     return a.length && a.every(x => x.y);
   })
     .slice(-5)
     .reverse();
-  const after = batches.filter(x => x.room === r && (x.status === 'Drying' || x.status === 'Trimming'));
-  const w = withoutTarget(g);
-  openDialog(
-    `Flower ${r}`,
-    empty
+  return {
+    g,
+    b,
+    empty,
+    w: withoutTarget(g),
+    after: batches.filter(x => x.room === r && (x.status === 'Drying' || x.status === 'Trimming')),
+    sub: empty
       ? `Empty. Cycle ${b.cycle} loads ${showDate(b.start, 1)} and is cut ${showDate(b.cut, 1)}.`
       : `Cycle ${b.cycle}, day ${daysBetween(b.start, TODAY)} of ${daysBetween(b.start, b.cut)}. Cut date ${showDate(b.cut, 1)}.`,
+    tasks: TASKS.filter(t => t.r === r && t.c === b.cycle && t.d >= b.start).map(t => [
+      t.t,
+      showDate(t.d),
+      workTask(t.k) && tracked(r) && (t.d <= TODAY || taskProgress(r, t.c, t.k).n)
+        ? (x =>
+            ((x.n && x.st !== 'done' && x.st !== 'skip') || x.st === 'late' || x.st === 'open'
+              ? `${percent(x.p)} done. `
+              : '') + progressText(x))(taskProgress(r, t.c, t.k))
+        : t.d < TODAY
+          ? 'Date passed'
+          : t.d === TODAY
+            ? 'Today'
+            : `In ${daysBetween(TODAY, t.d)} day${daysBetween(TODAY, t.d) === 1 ? '' : 's'}`,
+    ]),
+    past: cs.map(c => {
+      const x = batchesIn(r, c);
+      return [
+        c,
+        unique(x.map(y => y.strain)).join(', '),
+        number(averageYield(x), 1),
+        targetLabel(againstTarget(x)),
+        number(average(x.map(y => y.thc)), 1) + '%',
+      ];
+    }),
+  };
+}
+
+export function roomDialog(r) {
+  const x = roomParts(r);
+  if (!x) return;
+  const { g, empty, w, after } = x;
+  openDialog(
+    `Flower ${r}`,
+    x.sub,
     h(
       'section',
       {},
@@ -118,23 +155,7 @@ export function roomDialog(r) {
         h('h2', {}, withHelp('Tasks this cycle', 'work')),
         h('button', { class: 'btn', onclick: () => goProgress(r) }, 'Open room progress'),
       ),
-      table(
-        ['Task', 'Planned date', 'Status'],
-        TASKS.filter(t => t.r === r && t.c === b.cycle && t.d >= b.start).map(t => [
-          t.t,
-          showDate(t.d),
-          workTask(t.k) && tracked(r) && (t.d <= TODAY || taskProgress(r, t.c, t.k).n)
-            ? (x =>
-                ((x.n && x.st !== 'done' && x.st !== 'skip') || x.st === 'late' || x.st === 'open'
-                  ? `${percent(x.p)} done. `
-                  : '') + progressText(x))(taskProgress(r, t.c, t.k))
-            : t.d < TODAY
-              ? 'Date passed'
-              : t.d === TODAY
-                ? 'Today'
-                : `In ${daysBetween(TODAY, t.d)} day${daysBetween(TODAY, t.d) === 1 ? '' : 's'}`,
-        ]),
-      ),
+      table(['Task', 'Planned date', 'Status'], x.tasks),
     ),
     after.length &&
       h(
@@ -161,16 +182,7 @@ export function roomDialog(r) {
           withHelp('Against target', 'against'),
           numeric('Average THC'),
         ],
-        cs.map(c => {
-          const x = batchesIn(r, c);
-          return [
-            c,
-            unique(x.map(y => y.strain)).join(', '),
-            number(averageYield(x), 1),
-            targetLabel(againstTarget(x)),
-            number(average(x.map(y => y.thc)), 1) + '%',
-          ];
-        }),
+        x.past,
       ),
     ),
   );

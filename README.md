@@ -7,7 +7,9 @@ batches turned out, what to plant next, and what it is all worth.
 
 **All data here is fictional.** The company, strains, rules, weights, dates and dollars are invented.
 
-![The greenhouse view: five flower rooms, each drawn with plants as tall and as ripe as they are that day](img/greenhouse.jpg)
+![Greenhouse enhanced: five flower rooms under an evening sky, each drawn with plants as tall and as ripe as they are that day](img/greenhouse.jpg)
+
+![Inside a room: five rows of plants seen from the door, with the facts about each strain beside them](img/room.jpg)
 
 ## Where it comes from
 
@@ -22,7 +24,10 @@ direction. The dashboard itself contains no AI: every number comes from a fixed 
 
 ## Things to try
 
-- **Greenhouse view**, the switch in the menu: the same facts as a living picture. Height, buds and lamp color follow each room's day.
+- **Three looks**, under "Look" in the menu. *Plain* is all business. *Greenhouse* draws the same facts as a living picture: height,
+  buds and lamp color follow each room's day. *Greenhouse enhanced* goes further, with a sky that follows your clock, a countdown to
+  the next harvest, records and trophies.
+- **Step into a room** in Greenhouse enhanced: click one on Overview, then use the arrow keys to walk to the next.
 - **Room progress**: mark work by row, section and side. Finish the late task and watch it leave the alerts.
 - **Planner**: swap strains for a coming cycle and see the expected weight and warnings change.
 - **Weekly sheet**: a task list that fills itself in, can be reworded, and always prints on one page.

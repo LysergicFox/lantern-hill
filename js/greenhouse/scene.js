@@ -3,56 +3,57 @@ import { colorOf } from '../data/strains.js';
 import { h } from '../lib/dom.js';
 import { daysBetween, sum } from '../lib/format.js';
 import { dice } from '../lib/random.js';
-import { plantMapOf } from '../model/batches.js';
-import { roomNow } from '../model/schedule.js';
-import { calm } from '../ui/look.js';
-import { SCALE, atDepth, drawBuilding, drawFrame, drawLight, fade, innerX, rowX } from './building.js';
-import { ease, lampAt, mixColor, ramp, rgba, sheet2d, toRgb } from './color.js';
+import { calm, lively } from '../ui/look.js';
+import {
+  SCALE,
+  atDepth,
+  drawBuilding,
+  drawFrame,
+  drawLight,
+  drawRooms,
+  fade,
+  innerX,
+  rowX,
+} from './building.js';
+import { ease, mixColor, ramp, rgba, sheet2d, toRgb } from './color.js';
+import { HARVEST_DAYS } from './harvest.js';
+import { fitLife, paintLife, paintSky } from './life.js';
 import { drawPlant } from './plants.js';
-
-/* What grows in each of the 5 rows: [[strain, plants], ...]. Without a plant map the rows are shared out by canopy. */
-function rowsIn(g) {
-  const m = plantMapOf(g[0]);
-  if (m) return m.map(x => x.map(y => [y[0], y[1]]));
-  const all = sum(g.map(b => b.sqft || 1));
-  let at = 0;
-  const cuts = g.map(b => [b.strain, (at += (b.sqft || 1) / all)]);
-  return [0.1, 0.3, 0.5, 0.7, 0.9].map(x => [[cuts.find(c => x <= c[1] + 1e-9)[0], null]]);
-}
-
-export const facilityRooms = () =>
-  [1, 2, 3, 4, 5].map(r => {
-    const { g, b, empty } = roomNow(r);
-    if (!b) return { r, on: false, rows: [] };
-    const len = daysBetween(b.start, b.cut);
-    const d = daysBetween(b.start, TODAY);
-    const p = empty ? 0 : d / len;
-    return { r, b, g, on: !empty, len, d, p, rows: rowsIn(g), light: lampAt(p) };
-  });
-
-/* What the picture is made of right now. fitScene fills it in. */
-export const scene = { canvas: null, key: '', from: 0, run: 0 };
+import { drenchIn, facilityRooms, roomPhase } from './rooms.js';
+import { runScene } from './run.js';
+import { SKY } from './sky.js';
+import { scene } from './state.js';
 
 export function fitScene(W) {
   // draws the kept pictures at the size of the window
   const S = scene;
-  const z = (W / SCALE.W) * Math.min(2, devicePixelRatio || 1);
-  const key = z.toFixed(4);
+  const up = lively() ? SKY.up : 0;
+  const z = (W / SCALE.W) * Math.min(S.slow && up ? 1 : 2, devicePixelRatio || 1);
+  const key = z.toFixed(4) + up;
   if (S.key === key) return paintScene(performance.now());
   S.key = key;
   S.z = z;
+  S.up = up;
+  S.skyAt = 0;
   S.canvas ||= h('canvas', { 'aria-hidden': 'true' });
   S.canvas.width = Math.round(SCALE.W * z);
-  S.canvas.height = Math.round(SCALE.H * z);
+  S.canvas.height = Math.round((SCALE.H + up) * z);
   const rooms = (S.rooms = facilityRooms());
-  const layer = f => {
-    const c = sheet2d(SCALE.W * z, SCALE.H * z);
+  const layer = (S.layer = f => {
+    const c = sheet2d(SCALE.W * z, (SCALE.H + up) * z);
     const x = c.getContext('2d');
     x.scale(z, z);
+    x.translate(0, up);
     f(x, rooms);
     return c;
-  };
-  S.back = layer(drawBuilding);
+  });
+  S.back = layer(up ? drawRooms : drawBuilding);
+  if (up)
+    rooms.forEach(m => {
+      m.phase = roomPhase(m.r);
+      m.wet = drenchIn(m.r);
+      m.last = m.on && daysBetween(TODAY, m.b.cut) <= HARVEST_DAYS;
+    });
   S.front = layer(drawFrame);
   S.light = layer(drawLight);
   const kinds = {};
@@ -65,7 +66,8 @@ export function fitScene(W) {
     const late = ramp(m.p, 0.68, 1);
     SCALE.depths.forEach((k, q) =>
       m.rows.forEach((seg, j) => {
-        if (!seg.length) return;
+        if (!seg.length || (m.phase === 'harvest' && (!q || (j > 1 && q < 3))) || (m.phase === 'load' && !q))
+          return;
         const n = sum(seg.map(y => y[1] || 1));
         let u = ((q + 0.5) / SCALE.depths.length) * n;
         let st = seg.at(-1)[0];
@@ -132,22 +134,28 @@ export function fitScene(W) {
         }))
       : [],
   );
+  if (up) fitLife(S, z);
   paintScene(performance.now());
 }
 
-function paintScene(now) {
+export function paintScene(now) {
   const S = scene;
   const c = S.canvas.getContext('2d');
   const still = calm.matches;
   const t = still ? 0 : now / 1000;
   const age = still ? 1e9 : now - S.from;
   const on = ease(age / 900);
+  const dy = S.up * S.z;
+  if (S.up) {
+    paintSky(c, t);
+    S.gust *= 0.94;
+  }
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.drawImage(S.back, 0, 0);
   S.rooms.forEach((m, i) => {
     if (!m.on) return;
     const [x0, x1] = innerX(i);
-    c.setTransform(S.z, 0, 0, S.z, 0, 0);
+    c.setTransform(S.z, 0, 0, S.z, 0, dy);
     c.save();
     c.beginPath();
     c.rect(x0, SCALE.top, x1 - x0, SCALE.floor - SCALE.top);
@@ -166,12 +174,18 @@ function paintScene(now) {
         if (p.i === i && p.q === q) {
           const e = ease((age - p.wait) / 1300);
           if (!e) continue;
-          const lean = 0.016 * Math.sin(t * 0.8 + p.ph + p.x * 0.012) + 0.007 * Math.sin(t * 1.9 + p.ph * 2);
+          const lean =
+            0.016 * Math.sin(t * 0.8 + p.ph + p.x * 0.012) +
+            0.007 * Math.sin(t * 1.9 + p.ph * 2) +
+            (S.up
+              ? (m.phase === 'harvest' ? 0.3 : 1) *
+                (0.018 * Math.sin(t * 1.3 + p.ph) - S.gust * Math.exp(-(((p.x - S.px) / 44) ** 2)))
+              : 0);
           const w = p.k * p.sz * S.z;
-          c.setTransform(w * p.flip * (0.5 + 0.5 * e), 0, -lean * w, w * e, p.x * S.z, p.y * S.z);
+          c.setTransform(w * p.flip * (0.5 + 0.5 * e), 0, -lean * w, w * e, p.x * S.z, p.y * S.z + dy);
           c.drawImage(p.pic, -65, -262, 130, 270);
         }
-      c.setTransform(S.z, 0, 0, S.z, 0, 0);
+      c.setTransform(S.z, 0, 0, S.z, 0, dy);
       if (q) {
         c.fillStyle = rgba(mixColor([14, 36, 28], m.light, 0.3), 0.13);
         c.fillRect(x0, SCALE.top, x1 - x0, SCALE.floor - SCALE.top);
@@ -180,9 +194,10 @@ function paintScene(now) {
     glow(0.3);
     c.restore();
   }); // most of the light falls behind the front plants, so their colors stay true
+  if (S.up) paintLife(c, t);
   c.globalCompositeOperation = 'screen';
-  c.setTransform(S.z, 0, 0, S.z, 0, 0);
-  if (!still)
+  c.setTransform(S.z, 0, 0, S.z, 0, dy);
+  if (!still && !(S.slow && S.up))
     for (const d of S.dust) {
       const y = SCALE.lamp + ((d.y - SCALE.lamp + t * d.v) % 236);
       const x = d.x + 7 * Math.sin(t * 0.3 + d.ph);
@@ -199,28 +214,9 @@ function paintScene(now) {
   c.drawImage(S.front, 0, 0);
 }
 
-/* About 24 pictures a second while the scene is on screen. A hidden tab, another page or the "reduce motion" setting stops it. */
-export function runScene() {
-  const S = scene;
-  const me = ++S.run;
-  let last = 0;
-  const step = now => {
-    if (me !== S.run || !S.canvas?.isConnected) return;
-    if (!calm.matches) {
-      if (now - last > 40) {
-        const b = S.canvas.getBoundingClientRect();
-        if (b.bottom > 0 && b.top < innerHeight) paintScene(now);
-        last = now;
-      }
-      requestAnimationFrame(step);
-    }
-  };
-  requestAnimationFrame(step);
-}
-
 calm.addEventListener('change', () => {
   if (scene.canvas?.isConnected) {
     paintScene(performance.now());
-    runScene();
+    runScene(scene, paintScene);
   }
 });

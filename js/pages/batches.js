@@ -1,6 +1,7 @@
 import { TODAY } from '../clock.js';
 import { colorOf } from '../data/strains.js';
 import { strainCards } from '../greenhouse/strainCards.js';
+import { recordBoard, trophyCase } from '../greenhouse/trophyCase.js';
 import { h } from '../lib/dom.js';
 import {
   average,
@@ -35,7 +36,7 @@ import { batchDialog } from '../ui/details.js';
 import { selectField } from '../ui/fields.js';
 import { helpLink, withHelp } from '../ui/help.js';
 import { gradeBadge, strainLabel } from '../ui/labels.js';
-import { growing } from '../ui/look.js';
+import { growing, lively } from '../ui/look.js';
 import { cycleColor } from '../ui/scheduleChart.js';
 import { numeric, table } from '../ui/table.js';
 import { leftOut } from './projections.js';
@@ -409,6 +410,7 @@ export const batchesPage = {
           `A batch\u2019s target is the average yield of that strain\u2019s A and B batches in the ${SETTINGS.targetCycles} finished cycles before it. Test blocks under ${SETTINGS.targetMinArea} sq ft do not count.`,
         ),
       ),
+      lively() && recordBoard(),
       h(
         'div',
         { class: 'filters' },
@@ -466,6 +468,7 @@ export const batchesPage = {
         ),
       ),
       growing() && fin.length ? strainCards(fin, st) : null,
+      lively() && trophyCase(),
       !fin.length
         ? h(
             'section',

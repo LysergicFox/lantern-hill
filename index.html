@@ -15,9 +15,11 @@
     <link rel="stylesheet" href="css/greenhouse.css" />
     <link rel="stylesheet" href="css/demo.css" />
     <script>
-      /* Before anything is drawn, so a returning visitor's greenhouse look does not flash */
+      /* Before anything is drawn, so the look a returning visitor chose does not flash in */
       try {
-        if (localStorage.getItem('lantern-look') === 'grow') document.documentElement.dataset.look = 'grow';
+        const look = localStorage.getItem('lantern-look');
+        if (look === 'grow' || look === 'more') document.documentElement.dataset.look = 'grow';
+        if (look === 'more') document.documentElement.dataset.more = '1';
       } catch {}
     </script>
     <script type="module" src="js/main.js"></script>
@@ -33,12 +35,26 @@
     <link rel="modulepreload" href="js/data/strains.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/greenhouse/building.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/greenhouse/color.js" media="(min-width: 761px)" />
+    <link rel="modulepreload" href="js/greenhouse/doors.js" media="(min-width: 761px)" />
+    <link rel="modulepreload" href="js/greenhouse/harvest.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/greenhouse/instruments.js" media="(min-width: 761px)" />
+    <link rel="modulepreload" href="js/greenhouse/life.js" media="(min-width: 761px)" />
+    <link rel="modulepreload" href="js/greenhouse/miniRooms.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/greenhouse/overview.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/greenhouse/pictures.js" media="(min-width: 761px)" />
+    <link rel="modulepreload" href="js/greenhouse/pipes.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/greenhouse/plants.js" media="(min-width: 761px)" />
+    <link rel="modulepreload" href="js/greenhouse/props.js" media="(min-width: 761px)" />
+    <link rel="modulepreload" href="js/greenhouse/records.js" media="(min-width: 761px)" />
+    <link rel="modulepreload" href="js/greenhouse/room.js" media="(min-width: 761px)" />
+    <link rel="modulepreload" href="js/greenhouse/roomPage.js" media="(min-width: 761px)" />
+    <link rel="modulepreload" href="js/greenhouse/rooms.js" media="(min-width: 761px)" />
+    <link rel="modulepreload" href="js/greenhouse/run.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/greenhouse/scene.js" media="(min-width: 761px)" />
+    <link rel="modulepreload" href="js/greenhouse/sky.js" media="(min-width: 761px)" />
+    <link rel="modulepreload" href="js/greenhouse/state.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/greenhouse/strainCards.js" media="(min-width: 761px)" />
+    <link rel="modulepreload" href="js/greenhouse/trophyCase.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/guide/cultivation.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/guide/finance.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/guide/guides.js" media="(min-width: 761px)" />
@@ -83,6 +99,7 @@
     <link rel="modulepreload" href="js/ui/editBar.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/ui/fields.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/ui/help.js" media="(min-width: 761px)" />
+    <link rel="modulepreload" href="js/ui/ipmTags.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/ui/labels.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/ui/look.js" media="(min-width: 761px)" />
     <link rel="modulepreload" href="js/ui/menu.js" media="(min-width: 761px)" />
@@ -101,9 +118,7 @@
       <div class="brand">Lantern Hill</div>
       <button class="demolabel" type="button" title="About this demo">Demo, fictional data</button>
       <nav aria-label="Pages"></nav>
-      <button class="lookbtn" type="button" role="switch" aria-checked="false" data-k="look">
-        <i></i>Greenhouse view
-      </button>
+      <label class="lookpick">Look<select data-k="look"></select></label>
       <button class="resetbtn" type="button">Reset demo</button>
       <div class="updated"></div>
       <nav class="subnav" aria-label="Financial pages" hidden></nav>
@@ -121,8 +136,12 @@
         <b>Please open it on a computer.</b> The company and all of its data are fictional.
       </p>
       <figure>
-        <img src="img/greenhouse.jpg" alt="The greenhouse view: five flower rooms with plants at different stages" loading="lazy" />
-        <figcaption>The greenhouse view draws every room as it stands today.</figcaption>
+        <img src="img/greenhouse.jpg" alt="Five flower rooms under an evening sky, with plants at different stages" loading="lazy" />
+        <figcaption>The greenhouse looks draw every room as it stands today.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/room.jpg" alt="One room seen from the door, with five rows of plants" loading="lazy" />
+        <figcaption>In Greenhouse enhanced you can step into each room.</figcaption>
       </figure>
       <figure>
         <img src="img/batches.jpg" alt="Yield charts per strain, compared with their targets" loading="lazy" />

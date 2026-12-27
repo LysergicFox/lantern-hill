@@ -1,3 +1,4 @@
+import { trophies } from '../greenhouse/records.js';
 import { h } from '../lib/dom.js';
 import {
   average,
@@ -556,6 +557,36 @@ export const guide = [
   },
   {
     g: 'What the numbers mean',
+    id: 'records',
+    t: 'Records (Greenhouse enhanced)',
+    b: () => [
+      p(
+        'The best yield of a batch, the highest THC of a batch, and the best yield of a whole room. Click one to open it.',
+      ),
+      p(
+        `Only finished batches count, since Cycle ${FIRST_CYCLE} and of ${SETTINGS.targetMinArea} sq ft or more, so a test block cannot hold a record. A room counts once all its batches are finished.`,
+      ),
+      p('A new record is marked “New” and mentioned on Overview for a week after its trim-finished date.'),
+    ],
+  },
+  {
+    g: 'What the numbers mean',
+    id: 'trophies',
+    t: 'Trophies (Greenhouse enhanced)',
+    b: () => [
+      p(
+        `For fun, from the batch records. A strain needs ${SETTINGS.plan.proven} finished batches of ${SETTINGS.targetMinArea} sq ft or more. The filters do not change them.`,
+      ),
+      ul(trophies().map(x => [b(x.t), `: ${x.why}.${x.one ? ' One strain holds it at a time.' : ''}`])),
+      trust(
+        p(
+          'They describe what happened, not what a strain will do next. Do not plan a cycle by them: the Planner has the numbers for that.',
+        ),
+      ),
+    ],
+  },
+  {
+    g: 'What the numbers mean',
     id: 'sources',
     t: 'Where the numbers come from',
     b: () => [
@@ -601,18 +632,38 @@ export const guide = [
   {
     g: 'Using each page',
     id: 'look',
-    t: 'Greenhouse view',
+    t: 'Looks: Greenhouse and Greenhouse enhanced',
     b: () => [
       p(
-        'A second view of the same numbers. Turn it on or off with the switch in the menu. This browser remembers which one you chose, and paper always gets the plain view.',
+        'Three looks with the same numbers: Plain, Greenhouse and Greenhouse enhanced. Choose one under “Look” at the bottom of the menu. This browser remembers it, and paper always gets the plain look.',
       ),
+      p(b('In both greenhouse looks:')),
       ul([
         'Overview: each room has one line of plants per row. Height and buds follow the day of the cycle. Buds, and the end of each slab, have the strain\u2019s color. The lamps go from cool white after loading to deep amber near the cut, and are off in an empty room. Marks on the line under the day are planned tasks: green is done, red is late.',
         'Room progress: the room seen from above. Lit canopy is marked as done. Buds show the strain\u2019s color in rows with one strain.',
         'Schedule, by room: plants stand where they are on each date. Bright ones have been grown, faded ones are past or still to come.',
+        'Schedule, by stage: cuttings stand under a dome until they are transplanted, then grow in pots. Cut plants hang and turn brown while they dry. Pots have the strain\u2019s color, gray if no strain is planned.',
+        'Schedule, mom room: moms grow from cuttings into full pots. The round marks are planned dates: T is the transplant, 1 to 4 are the toppings, F is the final topping.',
         `Batches and strains: one card per strain, averaged over the finished batches the filters pick. The white marks are the target and the ${SETTINGS.thcMin}% THC limit. Click a card to see only that strain.`,
-        'The pictures are drawings, not photos or measurements: they do not show how the plants really look today.',
       ]),
+      p(b('Only in Greenhouse enhanced:')),
+      ul([
+        'The sky over the building follows the clock of this computer, with the sun, the moon and its phase.',
+        'Overview: a room with a drench today has dripping benches and the product’s name, from the IPM Calendar. On the planned cut day there are racks of cut plants, on the reset day clean benches, and on the loading day carts of young plants.',
+        'Click a room to step inside. You see it from the door, the same way round as Room progress, with section 1 at the far end. Point at a row to see its strain. The Flower buttons or the left and right arrow keys go to the next room, and Esc goes back to Overview.',
+        'Under “Show finished work”, pick a task to see its finished sections from above. This shows what was marked. Marking itself is on Room progress.',
+        'Without a plant map, strains are placed by their share of the canopy, not by their real rows.',
+        'Overview counts down to the next cut. From a week before until the room is loaded again, it also lists the steps of harvest week with their planned days.',
+        'Room progress: a wave of light runs down the rows when a task reaches 100%.',
+        'Batches and strains has a record board, and trophies on the strain cards. Point at a trophy for the numbers behind it, or open the trophy case for all of them.',
+        'Planner shows the five rooms as planned, and they change as you choose strains. Rows are in the order of the list. Click a room to go to its strains.',
+        'IPM shows what each room gets at the next drench. Status shows each spreadsheet as a pipe: green was read, amber was read but has things to check.',
+      ]),
+      trust(
+        p(
+          'The pictures are drawings from the schedule, not photos or measurements. They do not show how the plants really look, or how far a cut or a reset really is.',
+        ),
+      ),
     ],
   },
   {
@@ -659,7 +710,7 @@ export const guide = [
         'Use Earlier, Later or the month list to move. The outlined day is today.',
         'Flower rooms share one color, and Veg and Mom share another. The key is above the calendar.',
         'Each product has its own colored tag, the same everywhere on the page.',
-        'A room loaded in the last week gets Root Tonic instead of the week’s product.',
+        'A room loaded in the last week gets Root Tonic as well.',
         'Veg and Mom get the same drench. What is added for moms only is listed under the calendar.',
         'Cut days come from the schedule.',
         'Print gives one landscape page for the month.',

@@ -20,6 +20,7 @@ import {
   taskProgress,
   toggleSpots,
   undoMark,
+  waveFor,
   workTask,
 } from '../model/progress.js';
 import { roomNow, schedule, turnFor } from '../model/schedule.js';
@@ -28,7 +29,7 @@ import { render, state } from '../router.js';
 import { editBar } from '../ui/editBar.js';
 import { withHelp } from '../ui/help.js';
 import { strainLabel } from '../ui/labels.js';
-import { growing } from '../ui/look.js';
+import { growing, lively } from '../ui/look.js';
 import { numeric, table } from '../ui/table.js';
 import { hideTip, showTip } from '../ui/tooltip.js';
 
@@ -105,6 +106,7 @@ export const progressPage = {
     const can = loaded;
     const map = plantMapOf({ cycle: c, room: r });
     const skip = x.st === 'skip';
+    const wave = lively() ? waveFor(r, c, k) : null;
     const click = keys => () => {
       if (!can) return say(`Cycle ${c} has not been loaded yet, so there is nothing to mark.`);
       Object.assign(state, { wr: r, wk: k }); // stay on this task, also when the click finishes it
@@ -132,7 +134,7 @@ export const progressPage = {
         {
           class: 'spot' + (d ? ' on' : ''),
           style: growing()
-            ? `background-image:${canopy(map && map[i - 1].length === 1 ? colorOf(map[i - 1][0][0]) : null, !!d)};background-position:${-(i * 61 + n * 83 + (z === 'R' ? 31 : 0)) % 240}px ${-(n * 37 + i * 13) % 96}px`
+            ? `background-image:${canopy(map && map[i - 1].length === 1 ? colorOf(map[i - 1][0][0]) : null, !!d)};background-position:${-(i * 61 + n * 83 + (z === 'R' ? 31 : 0)) % 240}px ${-(n * 37 + i * 13) % 96}px;--n:${n}`
             : null,
           'data-k': 's' + key,
           'aria-pressed': String(!!d),
@@ -241,7 +243,7 @@ export const progressPage = {
           h(
             'button',
             {
-              class: 'wtask',
+              class: 'wtask' + (wave != null && y.k === k ? ' won' : ''),
               'data-st': y.st,
               style: `--p:${y.st === 'skip' ? 0 : y.p * 100}`,
               'data-k': 'wt' + y.k,
@@ -332,10 +334,10 @@ export const progressPage = {
           h(
             'div',
             {
-              class: 'wmap',
+              class: 'wmap' + (wave != null ? ' wave' : ''),
               style:
                 pl && growing()
-                  ? `--lampc:${rgba(lampAt(daysBetween(pl.start, TODAY) / daysBetween(pl.start, pl.cut)))}`
+                  ? `--lampc:${rgba(lampAt(daysBetween(pl.start, TODAY) / daysBetween(pl.start, pl.cut)))}${wave != null ? `;--e:${wave}` : ''}`
                   : null,
             },
             heads,

@@ -9,6 +9,14 @@ export const schedule = DATA.sched;
 
 export const turnFor = (r, c) => schedule.find(s => s.r === r && s.c === c);
 
+/* The dates in the week a room is cut. nx is the next cycle in that room */
+export const turnDays = (s0, nx) => ({
+  'Cut-day prep': addDays(s0.cut, -1),
+  Cut: s0.cut,
+  'Wash and reset': s0.reset,
+  'Load next cycle': nx?.start || null,
+});
+
 /* What is in a room today. Between the cut and the reload the room is empty and the next cycle is shown. */
 export function roomNow(r) {
   let g = batches.filter(b => b.room === r && b.status === 'Growing');

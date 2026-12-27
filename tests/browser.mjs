@@ -53,7 +53,7 @@ export async function openBrowser({ width = 1500, height = 1250 } = {}) {
       const e = data.params.exceptionDetails;
       errors.push(e.exception?.description || e.text);
     } else if (data.method === 'Log.entryAdded' && data.params.entry.level === 'error')
-      errors.push(`${data.params.entry.text} ${data.params.entry.url || ""}`);
+      errors.push(`${data.params.entry.text} ${data.params.entry.url || ''}`);
   };
   const send = (method, params = {}) =>
     new Promise(done => {
@@ -88,7 +88,13 @@ export async function openBrowser({ width = 1500, height = 1250 } = {}) {
       await send('Page.navigate', { url });
       for (let i = 0; i < 100; i++) {
         await pause(40);
-        if (await run(address => document.readyState === 'complete' && location.href === address, new URL(url).href)) return;
+        if (
+          await run(
+            address => document.readyState === 'complete' && location.href === address,
+            new URL(url).href,
+          )
+        )
+          return;
       }
       throw Error(`${url} did not load`);
     },
@@ -101,6 +107,11 @@ export async function openBrowser({ width = 1500, height = 1250 } = {}) {
     },
     /* Shows the page the way paper gets it, or null to go back to the screen */
     media: name => send('Emulation.setEmulatedMedia', { media: name || '' }),
+    /* Has the visitor asked for less motion? */
+    calm: on =>
+      send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-motion', value: on ? 'reduce' : '' }],
+      }),
     /* The number of sheets of paper the open page prints on */
     async printedPages() {
       const r = await send('Page.printToPDF', { preferCSSPageSize: true });

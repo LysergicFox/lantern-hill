@@ -1,5 +1,5 @@
 import { TODAY } from '../clock.js';
-import { stagePic } from '../greenhouse/pictures.js';
+import { clonePic, dryPic, momPic, stagePic, vegPic } from '../greenhouse/pictures.js';
 import { h, svg } from '../lib/dom.js';
 import {
   MONTHS,
@@ -37,12 +37,15 @@ export function scheduleChart(view, from, to, shown) {
     const g = svg('svg', { viewBox: `0 0 ${W} 100` });
     const grid = svg('g', {});
     const top = svg('g', {});
+    const dots = svg('g', {});
     g.append(grid);
     const cut = (o, w) => o.find(t => t.length * 6.7 + 18 < w) || '';
     const halo = 'paint-order:stroke;stroke:var(--card);stroke-width:4px;stroke-linejoin:round';
     /* one bar: r room, c cycle, a to z dates, y top edge, names longest first */
     const bar = (r, c, a, z, y, names, stage, o = {}) => {
       if (!a || z <= from || a >= to) return;
+      const kind = o.kind || 'flower';
+      const BH = o.bh || (tall ? 62 : 26);
       const x = X(a);
       const w = Math.max(3, X(z) - x - 2);
       const now = a <= TODAY && TODAY < z;
@@ -74,33 +77,35 @@ export function scheduleChart(view, from, to, shown) {
                 width: w,
                 height: BH,
                 rx: 4,
-                fill: cycleColor(c),
+                fill: o.color || cycleColor(c),
                 'fill-opacity': now ? 0.34 : 0.16,
               }),
-              Array.from({ length: Math.max(0, Math.floor((w - 14) / 21)) }, (_, i) => {
-                const px0 = x + 17 + i * 21;
-                const day = (px0 - L) / px - daysBetween(from, a);
-                const st = strainsPlanned(r, c);
-                const grown = now && addDays(a, Math.floor(day)) <= TODAY;
-                return svg('image', {
-                  href: stagePic(
-                    Math.min(1, Math.max(0, day / daysBetween(a, z))),
-                    st.length ? st[i % st.length] : '',
-                  ),
-                  x: Math.round(px0 - 18),
-                  y: y + BH - 63,
-                  width: 36,
-                  height: 60,
-                  opacity: grown ? 1 : 0.5,
-                });
-              }),
+              kind !== 'flower'
+                ? others(kind, r, a, z, x, w, y, BH, now, o)
+                : Array.from({ length: Math.max(0, Math.floor((w - 14) / 21)) }, (_, i) => {
+                    const px0 = x + 17 + i * 21;
+                    const day = (px0 - L) / px - daysBetween(from, a);
+                    const st = strainsPlanned(r, c);
+                    const grown = now && addDays(a, Math.floor(day)) <= TODAY;
+                    return svg('image', {
+                      href: stagePic(
+                        Math.min(1, Math.max(0, day / daysBetween(a, z))),
+                        st.length ? st[i % st.length] : '',
+                      ),
+                      x: Math.round(px0 - 18),
+                      y: y + BH - 63,
+                      width: 36,
+                      height: 60,
+                      opacity: grown ? 1 : 0.5,
+                    });
+                  }),
               svg('rect', {
                 x,
-                y: y + BH - 4,
+                y: kind === 'dry' ? y : y + BH - 4,
                 width: w,
                 height: 4,
                 rx: 2,
-                fill: cycleColor(c),
+                fill: o.color || cycleColor(c),
                 'fill-opacity': now ? 1 : 0.55,
               }),
             )
@@ -122,7 +127,7 @@ export function scheduleChart(view, from, to, shown) {
             'text',
             {
               x: x + 9,
-              y: y + (tall ? 16 : 17),
+              y: kind === 'dry' && tall ? y + BH - 6 : y + (tall ? 16 : 17),
               style: tall
                 ? 'fill:#fff;paint-order:stroke;stroke:#0b1712;stroke-width:4px;stroke-linejoin:round'
                 : now
@@ -135,9 +140,59 @@ export function scheduleChart(view, from, to, shown) {
         );
     };
     /* greenhouse look, By room: a line of plants stands on each bar, as tall and as far along as they are on that date */
-    const tall = growing() && view === 'room';
-    const BH = tall ? 62 : 26;
-    const more = BH - 26;
+    const tall = growing();
+    const more = tall ? 36 : 0;
+    /* the same for the other stages: cuttings under a dome until they are transplanted, then pots. Cut plants hang from the top of the bar and turn brown */
+    const others = (kind, r, a, z, x, w, y, bh, now, o) => {
+      const step = kind === 'mom' ? 34 : kind === 'dry' ? 24 : 22;
+      const all = daysBetween(a, z);
+      const tp = o.tp && o.tp > a ? Math.min(all, daysBetween(a, o.tp)) : 0;
+      const list = o.list || [];
+      const off = (X(a) - L) / px - daysBetween(from, a);
+      const dome = tp && addDays(a, tp) > from ? [x + 2, Math.min(x + w - 2, X(addDays(a, tp)))] : null;
+      const count = Math.floor((w - 8) / step) || (w > (kind === 'mom' ? 44 : 18) ? 1 : 0); // a narrow bar still gets one, if it fits
+      return [
+        Array.from({ length: count }, (_, i) => {
+          const cx = w < step + 8 ? x + w / 2 : x + 4 + step / 2 + i * step;
+          const day = (cx - L) / px - daysBetween(from, a);
+          const st = list.length ? list[i % list.length] : '';
+          const op = now && addDays(a, Math.floor(day)) <= TODAY ? 1 : 0.58;
+          const young = day < tp;
+          const p = Math.min(1, Math.max(0, (day - tp) / Math.max(1, all - tp)));
+          const [href, iw, ih] =
+            kind === 'dry'
+              ? [dryPic(p, st), 36, 54]
+              : young
+                ? [clonePic(st, i % 3), 20, 24]
+                : kind === 'mom'
+                  ? [momPic(p, st), 54, 48]
+                  : [vegPic(p, st), 36, 48];
+          return svg('image', {
+            href,
+            x: Math.round(cx - iw / 2),
+            y: kind === 'dry' ? y + 3 : y + bh - 3 - ih,
+            width: iw,
+            height: ih,
+            opacity: op,
+          });
+        }),
+        dome && dome[1] - dome[0] > 14
+          ? svg('path', {
+              d: `M${dome[0]} ${y + bh - 4}V${y + bh - 22}q0 -8 8 -8H${dome[1] - 8}q8 0 8 8V${y + bh - 4}`,
+              fill: 'rgba(214,240,232,.09)',
+              stroke: 'rgba(214,240,232,.5)',
+              'stroke-width': 1.2,
+            })
+          : null,
+      ];
+    };
+    const sample = (y, a) => {
+      let x = 0;
+      a.forEach(([href, w, hh]) => {
+        g.append(svg('image', { href, x, y: y - hh, width: w, height: hh, 'pointer-events': 'none' }));
+        x += w - 4;
+      });
+    };
     let H = T;
     if (view === 'stage') {
       const pack = a => {
@@ -152,14 +207,15 @@ export function scheduleChart(view, from, to, shown) {
           });
       };
       [
-        ['Clone and veg', x => [x.clone, x.start]],
-        ['Flower', x => [x.start, x.cut]],
-        ['Drying', x => [x.cut, dryEnd(x)]],
-      ].forEach(([nm, f]) => {
+        ['Clone and veg', x => [x.clone, x.start], 'veg', 54],
+        ['Flower', x => [x.start, x.cut], 'flower', 62],
+        ['Drying', x => [x.cut, dryEnd(x)], 'dry', 74],
+      ].forEach(([nm, f, kind, bh]) => {
+        const step = tall ? bh + 6 : 30;
         const inWin = shown
           .map(x => {
             const [a, z] = f(x);
-            return { r: x.r, c: x.c, a, z };
+            return { r: x.r, c: x.c, a, z, tp: x.transplant };
           })
           .filter(x => x.a && x.z > from && x.a < to);
         const items =
@@ -180,12 +236,36 @@ export function scheduleChart(view, from, to, shown) {
             x.c,
             x.a,
             x.z,
-            H + 8 + x.lane * 30,
+            H + 8 + x.lane * step,
             [...(st ? [`${q}: ${st}`] : []), q, `F${x.r} C${x.c}`, `F${x.r}`],
             nm,
+            tall ? { kind, bh, tp: kind === 'veg' ? x.tp : null, list: strainsPlanned(x.r, x.c) } : {},
           );
         });
-        H += lanes * 30 + 12;
+        if (tall) {
+          const w = items.find(x => x.a <= TODAY && TODAY < x.z) || items[0];
+          const st = (w && strainsPlanned(w.r, w.c)[0]) || '';
+          sample(
+            H + (kind === 'veg' ? 102 : 114),
+            {
+              veg: [
+                [clonePic(st), 20, 24],
+                [vegPic(0.4, st), 36, 48],
+                [vegPic(1, st), 36, 48],
+              ],
+              flower: [
+                [stagePic(0.2, st), 36, 60],
+                [stagePic(0.6, st), 36, 60],
+                [stagePic(1, st), 36, 60],
+              ],
+              dry: [
+                [dryPic(0, st), 36, 54],
+                [dryPic(1, st), 36, 54],
+              ],
+            }[kind],
+          );
+        }
+        H += lanes * step + 12;
       });
     } else if (view === 'mom')
       MOM_ROWS.forEach(k => {
@@ -194,6 +274,9 @@ export function scheduleChart(view, from, to, shown) {
         const mine = MOMS.filter(m => m.g === k);
         const next = mine.find(m => m.cut >= TODAY);
         const lanes = room ? 2 : 1;
+        const bh = tall ? 54 : 26;
+        const step = tall ? 66 : 30;
+        const marks = tall && px * 7 >= 30;
         grid.append(svg('line', { x1: 0, x2: W, y1: y, y2: y, stroke: 'var(--axis)' }));
         g.append(
           svg(
@@ -205,7 +288,7 @@ export function scheduleChart(view, from, to, shown) {
         );
         mine.forEach(m => {
           const st = room ? strainNames(+k, m.c) : '';
-          const by = y + 23 + (room ? m.c % 2 : 0) * 30;
+          const by = y + 23 + (room ? m.c % 2 : 0) * step;
           const nm = room ? `Moms for Cycle ${m.c}` : `${k} moms`;
           bar(
             +k || 0,
@@ -216,6 +299,7 @@ export function scheduleChart(view, from, to, shown) {
             [...(st ? [`${nm}: ${st}`] : []), nm, room ? `C${m.c}` : 'Moms'],
             '',
             {
+              ...(tall ? { kind: 'mom', bh, tp: m.tp, list: room ? strainsPlanned(+k, m.c) : [] } : {}),
               title: room ? `Moms for ${momFor(m)}` : nm,
               color: room ? null : '#666',
               rows: [
@@ -238,7 +322,7 @@ export function scheduleChart(view, from, to, shown) {
                 x1: x,
                 x2: x,
                 y1: y + 6,
-                y2: by + 26,
+                y2: by + bh,
                 stroke: 'var(--ink)',
                 'stroke-width': 2,
                 'pointer-events': 'none',
@@ -257,8 +341,64 @@ export function scheduleChart(view, from, to, shown) {
               ),
             );
           }
+          if (marks) {
+            let end = 0;
+            [
+              [m.tp, 'T', 'Transplant'],
+              ...m.tops.map((d, i) => [d, String(i + 1), `Topping ${i + 1}`]),
+              [m.fin, 'F', room ? 'Final topping' : 'Final topping before the recut'],
+            ]
+              .filter(q => q[0] && q[0] >= from && q[0] < to && q[0] <= m.end)
+              .sort((a, b) => (a[0] < b[0] ? -1 : 1))
+              .forEach(([d, txt, name]) => {
+                const cx = X(d);
+                if (cx - 8 < end) return;
+                end = cx + 8;
+                const old = d < TODAY;
+                dots.append(
+                  svg(
+                    'g',
+                    {
+                      ...hoverable(name, [
+                        ['Planned', showDate(d)],
+                        ['Moms for', room ? momFor(m) : k],
+                      ]),
+                    },
+                    svg('circle', {
+                      cx,
+                      cy: by + bh + 1,
+                      r: 8,
+                      fill: 'var(--card)',
+                      stroke: old ? 'var(--axis)' : 'var(--accent)',
+                      'stroke-width': 1.3,
+                    }),
+                    svg(
+                      'text',
+                      {
+                        x: cx,
+                        y: by + bh + 5,
+                        'text-anchor': 'middle',
+                        style: `font-size:11px;font-weight:600;fill:${old ? 'var(--ink2)' : 'var(--ink)'}`,
+                      },
+                      txt,
+                    ),
+                  ),
+                );
+              });
+          }
         });
-        H += lanes * 30 + 30;
+        if (tall && room)
+          sample(y + 122, [
+            [
+              momPic(
+                1,
+                strainsPlanned(+k, (mine.find(m => m.cut <= TODAY && m.end > TODAY) || {}).c || 0)[0] || '',
+              ),
+              54,
+              48,
+            ],
+          ]);
+        H += lanes * step + 30;
       });
     else
       ROOM_ORDER.forEach(r => {
@@ -438,6 +578,7 @@ export function scheduleChart(view, from, to, shown) {
         `Today, ${showDate(TODAY)}`,
       ),
       top,
+      dots,
     );
     g.setAttribute('viewBox', `0 0 ${W} ${H + 4}`);
     g.setAttribute('height', H + 4);

@@ -1,5 +1,6 @@
 import { TODAY } from '../clock.js';
 import { colorOf } from '../data/strains.js';
+import { plannerScene } from '../greenhouse/miniRooms.js';
 import { h } from '../lib/dom.js';
 import { daysBetween, number, percent, showDate, sum, toPounds, unique } from '../lib/format.js';
 import { thcRules } from '../model/alerts.js';
@@ -31,6 +32,7 @@ import { ROOM_ORDER, SETTINGS } from '../settings.js';
 import { editBar } from '../ui/editBar.js';
 import { withHelp } from '../ui/help.js';
 import { strainLabel } from '../ui/labels.js';
+import { lively } from '../ui/look.js';
 import { numeric, table } from '../ui/table.js';
 
 const pickStrain = (cur, key, fn, first) =>
@@ -130,7 +132,7 @@ export const plannerPage = {
       const n = d ? daysBetween(TODAY, d) : 0;
       return h(
         'section',
-        { class: 'card proom' },
+        { class: 'card proom', 'data-room': r },
         h(
           'div',
           { class: 'head', style: 'align-items:baseline' },
@@ -342,6 +344,7 @@ export const plannerPage = {
           ),
         ),
       ),
+      lively() && plannerScene(c, rooms, lbs),
       h(
         'div',
         { class: 'pgrid' },

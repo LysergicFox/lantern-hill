@@ -8,6 +8,7 @@ import { render, state } from '../router.js';
 import { chartCard } from '../ui/charts.js';
 import { selectField } from '../ui/fields.js';
 import { withHelp } from '../ui/help.js';
+import { growing } from '../ui/look.js';
 import { cycleColor, scheduleChart } from '../ui/scheduleChart.js';
 import { table } from '../ui/table.js';
 
@@ -118,6 +119,19 @@ export const schedulePage = {
               showDate(b.takedown, 1),
             ]),
           },
+        );
+    if (mom && growing() && (state.span || 91) <= 182)
+      chart
+        .querySelector('.chart')
+        .after(
+          h(
+            'div',
+            { class: 'legend' },
+            h('span', {}, 'T: transplant'),
+            h('span', {}, '1 to 4: toppings'),
+            h('span', {}, 'F: final topping'),
+            h('span', {}, 'Under the dome: cuttings that are not transplanted yet'),
+          ),
         );
     if (view === 'room')
       chart

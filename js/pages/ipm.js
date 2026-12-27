@@ -1,29 +1,14 @@
 import { realToday } from '../clock.js';
 import { DATA } from '../data/index.js';
+import { drenchScene } from '../greenhouse/miniRooms.js';
 import { h } from '../lib/dom.js';
 import { WEEKDAYS, addDays, showDate, sum, toTime, unique, weekday, weekdayName } from '../lib/format.js';
 import { schedule } from '../model/schedule.js';
 import { drenches, roomCode } from '../model/week.js';
 import { render, state } from '../router.js';
 import { withHelp } from '../ui/help.js';
-
-/* IPM products and their colors on the IPM page. The names are invented, and are found in the calendar's text.
-   White text has to stay readable on them. Red, amber and green mean late, missing and done, so they are not used. */
-const IPM_PRODUCTS = [
-  ['Canopy Shield', '#1f6fd1'],
-  ['Root Tonic', '#b45309'],
-  ['Larva Stop', '#b8327f'],
-  ['Biofilm Rinse', '#75660a'],
-];
-
-const tagged = t =>
-  t
-    .split(new RegExp(`(${IPM_PRODUCTS.map(x => x[0]).join('|')})`, 'i'))
-    .filter(Boolean)
-    .map(x => {
-      const p = IPM_PRODUCTS.find(q => q[0].toLowerCase() === x.toLowerCase());
-      return p ? h('span', { class: 'ipc', style: `--k:${p[1]}` }, x) : x;
-    });
+import { IPM_PRODUCTS, tagged } from '../ui/ipmTags.js';
+import { lively } from '../ui/look.js';
 
 /* The IPM Calendar workbook as a month. DRENCH: d day, l lines (the product first), n what goes into the Mom feed (never Veg) */
 export const ipmPage = {
@@ -166,6 +151,7 @@ export const ipmPage = {
           h('b', {}, 'Next drench: '),
           `${weekdayName(next.d)}, ${showDate(next.d)}. ${next.l[0]}${next.l[1] ? `, ${next.l[1]}` : ''}`,
         ),
+      next && lively() && drenchScene(next),
       h(
         'section',
         { class: 'card ipm' + (days.length > 35 || wide.filter(Boolean).length > 2 ? ' iptight' : '') },
