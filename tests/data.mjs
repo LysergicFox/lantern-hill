@@ -1,11 +1,13 @@
 // The generator alone, without a browser. The story repeats every 70 days, so 70 days in a row cover everything it can do.
 // Dates far away and around New Year and leap days are added for the calendar.
+import fs from 'node:fs';
 import { startingMarks } from '../js/data/marks.js';
 import { generate } from '../js/data/generate.js';
 import { STRAINS } from '../js/data/strains.js';
 import { addDays } from '../js/lib/format.js';
 import { roomSpots } from '../js/model/layout.js';
 import { SETTINGS } from '../js/settings.js';
+import { withPreloads } from '../tools/preload.mjs';
 
 const days = [
   ...Array.from({ length: 70 }, (_, i) => addDays('2026-12-27', i)),
@@ -67,6 +69,9 @@ for (const day of days) {
       }
   }
 }
+const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+if (withPreloads(html) !== html) note('index.html does not list every module, run npm run preload', 'any');
+
 const list = Object.entries(problems);
 list.forEach(([what, on]) => console.log('FAIL ', `data: ${what}`, `(${on.length} days, first ${on[0]})`));
 if (!list.length) console.log('ok   ', `data: ${days.length} different days make sense`);
