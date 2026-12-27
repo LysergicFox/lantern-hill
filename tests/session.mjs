@@ -57,10 +57,11 @@ export async function start(name) {
     if (fresh) {
       await browser.go(`${address}img/icon.svg`);
       await browser.run(() => localStorage.clear());
-      if (!welcome) await browser.run(() => localStorage.setItem('lantern-welcome', 'yes'));
     }
     await browser.go(`${address}index.html${query}`);
     await browser.run(PREPARE);
+    /* the welcome notice opens on every visit */
+    if (!welcome) await browser.run(() => document.querySelector('#welcome').close());
   };
   /* fn runs in the page and returns true, or whatever is wrong */
   const check = async (what, fn, arg) => {

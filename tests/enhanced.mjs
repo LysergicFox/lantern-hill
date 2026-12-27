@@ -104,7 +104,10 @@ await check('trophies need three batches, and single ones have one holder', () =
   for (const x of app.trophies()) {
     if (x.one && x.won.length > 1) wrong.push(x.t);
     for (const w of x.won)
-      if (app.finished.filter(b => b.strain === w.st && b.sqft >= app.SETTINGS.targetMinArea).length < 3 || /undefined|NaN|null/.test(w.say))
+      if (
+        app.finished.filter(b => b.strain === w.st && b.sqft >= app.SETTINGS.targetMinArea).length < 3 ||
+        /undefined|NaN|null/.test(w.say)
+      )
         wrong.push([x.t, w.st]);
   }
   return wrong.length

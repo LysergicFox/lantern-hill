@@ -4,20 +4,11 @@ import { render, state } from '../router.js';
 import { openDialog } from './dialog.js';
 import { currentLook, setLook } from './look.js';
 
-const SEEN = 'lantern-welcome';
-const seen = () => {
-  try {
-    return localStorage.getItem(SEEN) === 'yes';
-  } catch {
-    return false;
-  }
-};
-
-/* The notice every visitor gets once, and again from the "Demo" label in the menu */
+/* The notice that opens on every visit, and again from the "Demo" label in the menu */
 function openWelcome() {
   const dialog = $('#welcome');
   const now = currentLook();
-  const choose = (look, text, main) => {
+  const choose = (look, name, main) => {
     const onclick = () => {
       dialog.close();
       if (look !== now) setLook(look);
@@ -25,7 +16,7 @@ function openWelcome() {
     return h(
       'button',
       { class: main ? 'btn main' : 'btn', 'data-look': look, autofocus: main, onclick },
-      text,
+      look === now ? `Stay with ${name}` : name,
     );
   };
   dialog.replaceChildren(
@@ -58,7 +49,7 @@ function openWelcome() {
       { class: 'wchoice' },
       choose('more', 'Greenhouse enhanced', true),
       choose('grow', 'Greenhouse'),
-      choose('plain', now === 'plain' ? 'Stay with plain' : 'Plain'),
+      choose('plain', 'Plain'),
     ),
     h('p', { class: 'sub' }, 'You can switch at any time under “Look” in the menu.'),
   );
@@ -87,12 +78,5 @@ function askReset() {
 export function startWelcome() {
   $('.demolabel').addEventListener('click', openWelcome);
   $('.resetbtn').addEventListener('click', askReset);
-  $('#welcome').addEventListener('close', () => {
-    try {
-      localStorage.setItem(SEEN, 'yes');
-    } catch {
-      /* it is shown again next time */
-    }
-  });
-  if (!seen()) openWelcome();
+  openWelcome();
 }

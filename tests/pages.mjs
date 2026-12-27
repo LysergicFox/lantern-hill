@@ -64,7 +64,7 @@ await check('a ? opens its entry, and Back returns to the same spot', async () =
 
 /* the welcome notice */
 await visit('', { welcome: true });
-await check('the welcome notice opens once, and offers all three looks', async () => {
+await check('the welcome notice opens, and offers all three looks', async () => {
   const box = document.querySelector('#welcome');
   if (!box.open || !/fictional/i.test(box.innerText)) return 'it did not open';
   if (app.growing()) return 'the first look is not the plain one';
@@ -79,13 +79,13 @@ await check('the welcome notice opens once, and offers all three looks', async (
     await wait(80);
     if (box.open || app.currentLook() !== look) return `${look} did nothing`;
   }
-  return localStorage.getItem('lantern-welcome') === 'yes';
+  return true;
 });
-await visit('', { fresh: false });
-await check(
-  'it stays away on the next visit',
-  () => !document.querySelector('#welcome').open && app.lively(),
-);
+await visit('', { fresh: false, welcome: true });
+await check('it opens again on the next visit, in the look that was chosen', () => {
+  const box = document.querySelector('#welcome');
+  return (box.open && app.lively() && /Stay with Greenhouse enhanced/.test(box.innerText)) || box.innerText;
+});
 
 /* phones */
 await browser.resize(390, 800);
