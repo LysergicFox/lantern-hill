@@ -1,0 +1,12 @@
+{
+  "name": "lantern-hill",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Portfolio demo of an operations dashboard for a fictional indoor grower",
+  "type": "module",
+  "license": "UNLICENSED",
+  "scripts": {
+    "start": "node tools/serve.mjs",
+    "test": "node tests/check.mjs"
+  }
+}

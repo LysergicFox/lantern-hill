@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Lantern Hill Dashboard (demo)</title>
+    <meta
+      name="description"
+      content="A working demo of an operations dashboard for an indoor grower. The company and all of its data are fictional."
+    />
+    <link rel="icon" href="img/icon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="css/base.css" />
+    <link rel="stylesheet" href="css/pages.css" />
+    <link rel="stylesheet" href="css/print.css" />
+    <link rel="stylesheet" href="css/greenhouse.css" />
+    <link rel="stylesheet" href="css/demo.css" />
+    <script>
+      /* Before anything is drawn, so a returning visitor's greenhouse look does not flash */
+      try {
+        if (localStorage.getItem('lantern-look') === 'grow') document.documentElement.dataset.look = 'grow';
+      } catch {}
+    </script>
+    <script type="module" src="js/main.js"></script>
+  </head>
+  <body>
+    <div class="banner" role="status" hidden></div>
+    <header>
+      <div class="brand">Lantern Hill</div>
+      <button class="demolabel" type="button" title="About this demo">Demo, fictional data</button>
+      <nav aria-label="Pages"></nav>
+      <button class="lookbtn" type="button" role="switch" aria-checked="false" data-k="look">
+        <i></i>Greenhouse view
+      </button>
+      <button class="resetbtn" type="button">Reset demo</button>
+      <div class="updated"></div>
+      <nav class="subnav" aria-label="Financial pages" hidden></nav>
+    </header>
+    <main id="page"></main>
+    <dialog id="dlg" aria-labelledby="dlgTitle"></dialog>
+    <dialog id="welcome" aria-labelledby="welcomeTitle"></dialog>
+    <div id="tip" role="status"></div>
+
+    <!-- Shown instead of the dashboard on phones, see css/demo.css -->
+    <section class="phone">
+      <h1>Lantern Hill</h1>
+      <p>
+        This is a working dashboard for an indoor grower, with room maps, schedules and charts that need a large screen.
+        <b>Please open it on a computer.</b> The company and all of its data are fictional.
+      </p>
+      <figure>
+        <img src="img/greenhouse.jpg" alt="The greenhouse view: five flower rooms with plants at different stages" loading="lazy" />
+        <figcaption>The greenhouse view draws every room as it stands today.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/batches.jpg" alt="Yield charts per strain, compared with their targets" loading="lazy" />
+        <figcaption>Finished batches against targets worked out from each strain’s own history.</figcaption>
+      </figure>
+      <figure>
+        <img src="img/progress.jpg" alt="A map of one room with finished sections marked" loading="lazy" />
+        <figcaption>Work is marked by row, section and side.</figcaption>
+      </figure>
+    </section>
+    <noscript>This demo needs JavaScript.</noscript>
+  </body>
+</html>
